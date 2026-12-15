@@ -1,0 +1,6 @@
+apiVersion: 1
+providers:
+  - name: gpu-ops
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards
