@@ -1,0 +1,54 @@
+{
+  "id": 6,
+  "fingerprint": "ee4f81cdf5cf417e",
+  "started_at": "2026-12-15T06:53:35.831Z",
+  "alertname": "GpuThermalThrottling",
+  "severity": "critical",
+  "gpu": "0",
+  "summary": "GPU 0 is cutting its clock because of heat",
+  "runbook": "gpu-overheat",
+  "labels": {
+    "alertname": "GpuThermalThrottling",
+    "gpu": "0",
+    "host": "laptop-rtx3060",
+    "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "severity": "critical"
+  },
+  "status": "resolved",
+  "resolved_at": "2026-12-15T07:00:05.831Z",
+  "report": {
+    "summary": "GPU Thermal Throttling",
+    "likely_cause": "GPU overheating",
+    "actions": [
+      "Run `nvidia-smi --query-gpu=index,temperature.gpu,clocks_event_reasons.active,clocks.sm,clocks.max.sm,power.draw --format=csv` and compare it with the dashboard.",
+      "Check the temperature stayed high for over a minute on the graph.",
+      "Read `clocks_event_reasons.active`: bit 0x20 is software thermal slowdown, bit 0x40 is hardware thermal slowdown. If either is set, the GPU is already running slower to protect itself.",
+      "Check the workload: list what is running: `nvidia-smi --query-compute-apps=pid,process_name,used_memory --format=csv`.",
+      "If throttling continues, tell the on-call lead so the customer can be informed about reduced performance.",
+      "Clear the airflow blockage, replace a failed fan module (hot-swap only if the server supports it)."
+    ],
+    "sop_refs": [
+      "gpu-overheat#1",
+      "gpu-overheat#2",
+      "gpu-overheat#3",
+      "gpu-overheat#4",
+      "gpu-overheat#5"
+    ],
+    "evidence": [
+      "alert: GPU 0 is cutting its clock because of heat",
+      "temperature C: min 46.2, max 87.2, last 85.9",
+      "power W: min 13.0, max 139.8, last 96.0",
+      "utilization %: min 0.0, max 100.0, last 92.0",
+      "memory used %: min 2.2, max 51.3, last 51.3",
+      "SM clock MHz: min 210.0, max 1912.0, last 1387.0",
+      "clock event reasons active now: sw_thermal_slowdown"
+    ],
+    "escalate": true,
+    "escalation_reason": "Critical alert",
+    "model": "llama3.2:3b",
+    "review_status": "draft - engineer must review before acting",
+    "generated_at": "2026-12-15T06:53:53+00:00"
+  },
+  "report_source": "llm",
+  "created_at": "2026-12-15T06:53:45+00:00"
+}
