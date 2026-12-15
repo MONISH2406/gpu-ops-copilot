@@ -1,0 +1,110 @@
+{
+  "uid": "gpu-ops",
+  "title": "GPU Ops - live health",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": {"from": "now-30m", "to": "now"},
+  "tags": ["gpu"],
+  "panels": [
+    {
+      "id": 1, "type": "stat", "title": "Temperature",
+      "gridPos": {"x": 0, "y": 0, "w": 5, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "gpu_temperature_celsius", "legendFormat": "GPU {{gpu}}"}],
+      "fieldConfig": {"defaults": {"unit": "celsius", "decimals": 1,
+        "thresholds": {"mode": "absolute", "steps": [
+          {"color": "green", "value": null}, {"color": "orange", "value": 75}, {"color": "red", "value": 80}]}}, "overrides": []},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "background"}
+    },
+    {
+      "id": 2, "type": "stat", "title": "Power draw",
+      "gridPos": {"x": 5, "y": 0, "w": 5, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "gpu_power_draw_watts", "legendFormat": "GPU {{gpu}}"}],
+      "fieldConfig": {"defaults": {"unit": "watt", "decimals": 1}, "overrides": []},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}}
+    },
+    {
+      "id": 3, "type": "stat", "title": "GPU utilization",
+      "gridPos": {"x": 10, "y": 0, "w": 5, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "gpu_utilization_percent", "legendFormat": "GPU {{gpu}}"}],
+      "fieldConfig": {"defaults": {"unit": "percent", "min": 0, "max": 100}, "overrides": []},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}}
+    },
+    {
+      "id": 4, "type": "stat", "title": "Memory used",
+      "gridPos": {"x": 15, "y": 0, "w": 5, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "gpu_memory_used_bytes / gpu_memory_total_bytes", "legendFormat": "GPU {{gpu}}"}],
+      "fieldConfig": {"defaults": {"unit": "percentunit", "decimals": 0,
+        "thresholds": {"mode": "absolute", "steps": [
+          {"color": "green", "value": null}, {"color": "orange", "value": 0.8}, {"color": "red", "value": 0.9}]}}, "overrides": []},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "background"}
+    },
+    {
+      "id": 5, "type": "stat", "title": "nvidia-smi answering",
+      "gridPos": {"x": 20, "y": 0, "w": 4, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "min(nvidia_smi_up) and min(up{job=\"gpu\"})"}],
+      "fieldConfig": {"defaults": {
+        "mappings": [{"type": "value", "options": {"0": {"text": "DOWN", "color": "red"}, "1": {"text": "UP", "color": "green"}}}],
+        "noValue": "DOWN"}, "overrides": []},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "background"}
+    },
+    {
+      "id": 6, "type": "timeseries", "title": "Temperature (alert above 80 C for 1 min)",
+      "gridPos": {"x": 0, "y": 4, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "gpu_temperature_celsius", "legendFormat": "GPU {{gpu}}"}],
+      "fieldConfig": {"defaults": {"unit": "celsius", "custom": {"thresholdsStyle": {"mode": "line+area"}},
+        "thresholds": {"mode": "absolute", "steps": [
+          {"color": "transparent", "value": null}, {"color": "red", "value": 80}]}}, "overrides": []}
+    },
+    {
+      "id": 7, "type": "timeseries", "title": "Power draw",
+      "gridPos": {"x": 12, "y": 4, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "gpu_power_draw_watts", "legendFormat": "GPU {{gpu}}"}],
+      "fieldConfig": {"defaults": {"unit": "watt"}, "overrides": []}
+    },
+    {
+      "id": 8, "type": "timeseries", "title": "Utilization",
+      "gridPos": {"x": 0, "y": 12, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [
+        {"refId": "A", "expr": "gpu_utilization_percent", "legendFormat": "GPU {{gpu}} compute"},
+        {"refId": "B", "expr": "gpu_memory_utilization_percent", "legendFormat": "GPU {{gpu}} memory bus"}],
+      "fieldConfig": {"defaults": {"unit": "percent", "min": 0, "max": 100}, "overrides": []}
+    },
+    {
+      "id": 9, "type": "timeseries", "title": "Memory used vs total",
+      "gridPos": {"x": 12, "y": 12, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [
+        {"refId": "A", "expr": "gpu_memory_used_bytes", "legendFormat": "GPU {{gpu}} used"},
+        {"refId": "B", "expr": "gpu_memory_total_bytes", "legendFormat": "GPU {{gpu}} total"}],
+      "fieldConfig": {"defaults": {"unit": "bytes", "min": 0}, "overrides": []}
+    },
+    {
+      "id": 10, "type": "timeseries", "title": "SM clock vs max (a drop under load = throttling)",
+      "gridPos": {"x": 0, "y": 20, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [
+        {"refId": "A", "expr": "gpu_sm_clock_hertz", "legendFormat": "GPU {{gpu}} SM clock"},
+        {"refId": "B", "expr": "gpu_sm_clock_max_hertz", "legendFormat": "GPU {{gpu}} max"}],
+      "fieldConfig": {"defaults": {"unit": "hertz", "min": 0}, "overrides": []}
+    },
+    {
+      "id": 11, "type": "state-timeline", "title": "Why the clock is lowered (clock event reasons)",
+      "gridPos": {"x": 12, "y": 20, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "gpu_clock_event_reason_active", "legendFormat": "{{reason}}"}],
+      "fieldConfig": {"defaults": {
+        "mappings": [{"type": "value", "options": {"0": {"text": "off", "color": "transparent"}, "1": {"text": "ACTIVE", "color": "orange"}}}]},
+        "overrides": []},
+      "options": {"showValue": "never"}
+    }
+  ]
+}
