@@ -1,0 +1,7 @@
+fastapi==0.168.1
+httpx==0.29.0
+mcp==2.3.0
+prometheus_client==0.26.0
+pydantic==2.14.4
+pytest==9.2.0
+uvicorn==0.57.0
