@@ -1,0 +1,44 @@
+# Unit tests for the alert rules. Run:
+#   docker run --rm -v "<path>/monitoring/prometheus:/p" --entrypoint promtool prom/prometheus:v3.5.0 test rules /p/alerts_test.yml
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 15s
+
+tests:
+  # The flapping case found in the real load test: hot for 2 min, a 30 s dip
+  # below 80 C between inference requests, hot again, then cool for good.
+  - interval: 15s
+    input_series:
+      - series: 'gpu_temperature_celsius{gpu="0"}'
+        values: '85x8 75x2 85x8 50x12'   # 0-120 s hot, 135-165 s dip, 180-300 s hot, 315-480 s cool
+    alert_rule_test:
+      - eval_time: 45s          # hot, but not yet for 1 minute: no alert
+        alertname: GpuHighTemperature
+        exp_alerts: []
+      - eval_time: 75s          # hot for over 1 minute: firing
+        alertname: GpuHighTemperature
+        exp_alerts:
+          - exp_labels: {gpu: "0", severity: warning}
+            exp_annotations: {summary: "GPU 0 at 85.0 C for over 1 minute", runbook: gpu-overheat}
+      - eval_time: 165s         # inside the dip: must STILL be firing (keep_firing_for)
+        alertname: GpuHighTemperature
+        exp_alerts:
+          - exp_labels: {gpu: "0", severity: warning}
+            exp_annotations: {summary: "GPU 0 at 85.0 C for over 1 minute", runbook: gpu-overheat}
+      - eval_time: 480s         # cool for over 2 minutes: resolved
+        alertname: GpuHighTemperature
+        exp_alerts: []
+
+  - interval: 15s
+    input_series:
+      - series: 'nvidia_smi_up{host="laptop-rtx3060"}'
+        values: '1x3 0x4'      # driver stops answering at 60 s
+    alert_rule_test:
+      - eval_time: 105s
+        alertname: NvidiaSmiNotResponding
+        exp_alerts:
+          - exp_labels: {host: laptop-rtx3060, severity: critical}
+            exp_annotations:
+              summary: "nvidia-smi stopped answering on laptop-rtx3060 (driver hang or GPU lost)"
+              runbook: gpu-driver-unresponsive

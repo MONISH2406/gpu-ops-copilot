@@ -1,0 +1,55 @@
+# Every alert carries a `runbook` annotation: the SOP file (sop/<runbook>.md)
+# an engineer follows. The incident API uses it as the fallback report when
+# the local LLM is unavailable.
+groups:
+  - name: gpu
+    rules:
+      - alert: GpuExporterDown
+        expr: up{job="gpu"} == 0
+        for: 30s
+        labels: {severity: critical}
+        annotations:
+          summary: "GPU exporter on {{ $labels.instance }} is not answering scrapes"
+          runbook: exporter-down
+
+      - alert: NvidiaSmiNotResponding
+        expr: nvidia_smi_up == 0
+        for: 30s
+        labels: {severity: critical}
+        annotations:
+          summary: "nvidia-smi stopped answering on {{ $labels.host }} (driver hang or GPU lost)"
+          runbook: gpu-driver-unresponsive
+
+      - alert: GpuHighTemperature
+        expr: gpu_temperature_celsius > 80
+        for: 1m
+        keep_firing_for: 2m   # a short dip below 80 C must not close the incident and open a new one (flapping)
+        labels: {severity: warning}
+        annotations:
+          summary: "GPU {{ $labels.gpu }} at {{ printf \"%.1f\" $value }} C for over 1 minute"
+          runbook: gpu-overheat
+
+      - alert: GpuThermalThrottling
+        expr: max by (host, gpu, uuid, name) (gpu_clock_event_reason_active{reason=~"sw_thermal_slowdown|hw_thermal_slowdown"}) == 1
+        for: 30s
+        keep_firing_for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: "GPU {{ $labels.gpu }} is cutting its clock because of heat"
+          runbook: gpu-overheat
+
+      - alert: GpuPowerOrHardwareSlowdown
+        expr: max by (host, gpu, uuid, name) (gpu_clock_event_reason_active{reason=~"hw_slowdown|hw_power_brake_slowdown"}) == 1
+        for: 30s
+        labels: {severity: critical}
+        annotations:
+          summary: "GPU {{ $labels.gpu }} hardware slowdown or power brake is active"
+          runbook: gpu-power-anomaly
+
+      - alert: GpuMemoryNearlyFull
+        expr: gpu_memory_used_bytes / gpu_memory_total_bytes > 0.90
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: "GPU {{ $labels.gpu }} memory {{ $value | humanizePercentage }} used"
+          runbook: gpu-memory-pressure
