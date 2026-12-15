@@ -1,0 +1,12 @@
+route:
+  receiver: incident-api
+  group_by: [alertname, gpu]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 4h
+
+receivers:
+  - name: incident-api
+    webhook_configs:
+      - url: http://host.docker.internal:8000/alerts
+        send_resolved: true
